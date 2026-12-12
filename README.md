@@ -19,10 +19,15 @@ python3 -m http.server 8000 --directory demo
 
 Open http://localhost:8000. No build step or npm dependency installation is required. Service workers require HTTPS or localhost.
 
-Demo customer: student@example.com / ClasssDemo123!
-Demo admin: admin@example.com / ClasssAdmin123!
+### Connect the storefront to WordPress
 
-These are intentionally public frontend mock credentials, not production accounts. Data is stored in the browser. Payments, notifications, shipping and file uploads are simulated.
+1. Install WordPress, WooCommerce and the CLASSS Core plugin from this branch. Configure and publish the WooCommerce Shop, Cart, Checkout and My Account pages. Check that storefront visibility permits your staging visitors.
+2. Set `CLASSS_WORDPRESS_URL` in `demo/wordpress-config.js` to the public WordPress site URL, for example `https://store.example.com`. For local testing, HTTP localhost is supported. The configuration contains only a public URL.
+3. Serve or redeploy `demo/`. The frontend discovers the WordPress page URLs through the public `/classs/v1/storefront` REST endpoint. The WordPress host must allow the storefront's origin to read that endpoint.
+
+Projects, Services, 3D Printing and Bulk Orders remain browsable in the frontend. Their enquiry buttons open a WordPress form that saves a private enquiry. Shop, Shopping Bag, Checkout, and My Account open the native WooCommerce pages. WooCommerce manages cart sessions, orders, pricing, stock and customer accounts. Staff review enquiries and store data in WordPress admin.
+
+The starter catalogue is illustrative. With the WordPress URL unset, catalogue browsing remains available and store and enquiry links show a connection notice. Previous browser-only demo records are not imported. Model uploads and payment gateways require separate configuration.
 
 ## WhatsApp
 
@@ -42,4 +47,4 @@ Any static host can serve `demo/`. Hosting infrastructure identifiers and creden
 
 ## Deploy the demo on Vercel
 
-Import this GitHub repository into Vercel. Keep Root Directory at the repository root, Framework Preset as Other, Output Directory as demo and Build Command empty. The included vercel.json sets these defaults. There are no required environment variables or paid integrations for the static demo. Vercel deployment has not been performed by this export. WordPress PHP files are excluded from the deployed output by outputDirectory.
+Import this GitHub repository into Vercel. Keep Root Directory at the repository root, Framework Preset as Other, Output Directory as demo and Build Command empty. The included vercel.json sets these defaults. The connected storefront needs the public WordPress URL in `demo/wordpress-config.js`. Vercel deployment has not been performed by this export. WordPress PHP files are excluded from the deployed output by outputDirectory.
