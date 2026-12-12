@@ -4,30 +4,20 @@ Prepared by Projiverse from the full 19-page CLASSS development brief.
 
 ## What is delivered
 
-1. Live interactive team preview: responsive storefront and mobile web-app experience, dummy catalogue and demo role sign-in, browser-local cart/orders/enquiries/CMS, mock payments and quotations. This is a static interactive prototype, not a WordPress installation.
+1. A responsive frontend with an illustrative project catalogue. Its transaction and enquiry links open WordPress and WooCommerce when a backend URL is configured.
 2. `classs-theme.zip`: installable custom WordPress theme, matching the preview's engineering design direction.
 3. `classs-core.zip`: installable custom-content foundation for project CMS, taxonomy, REST-visible project fields, enquiry pipeline, customer requests, sample-content setup and WooCommerce image fallback.
 
 The WordPress theme is named **CLASSS Engineering**: white, deep navy and electric blue; Space Grotesk headings and DM Sans body text. No paid page builder or theme licence is required for these files. WordPress and WooCommerce retain their own licences.
 
-## Team preview credentials
+## Staging walkthrough
 
-Customer: student@example.com / ClasssDemo123!
-Admin: admin@example.com / ClasssAdmin123!
-
-These are deliberately public dummy credentials for the prototype only. The sign-in is a frontend role simulation; it is not secure authentication. Never reuse these passwords on WordPress. Demo state is stored in the browser and is not shared across devices. Uploads record filenames only; no file bytes are uploaded. Notifications, payments, shipping and WhatsApp are simulated. No real customer information should be entered.
-
-## Suggested team walkthrough
-
-1. Home: Build / Buy / Print / Automate, featured projects, products, trending technologies and institution CTA.
-2. Projects: search Arduino or ESP32; try branch, difficulty and budget filters; open a project and explore component links.
-3. Shop: add components to bag, sign in as customer and complete a demo purchase. Also try a failed payment.
-4. Customer account: view the order, project requests, quotations and simulated notifications.
-5. 3D printing: attach a dummy model filename, choose options and request a quote. Estimate uses entered weight only; no geometry analysis.
-6. Bulk orders: attach a dummy Excel/PDF filename and submit a sample institution requirement.
-7. Admin: review that request, enter a quote, change status, edit product stock/price, edit project content and change homepage selections.
-8. Sign back in as customer: accept the sample quotation and review notifications.
-9. Mobile: use a phone browser. Install app / Add to Home Screen where supported. This is a web app, not an App Store or Play Store native application.
+1. Set the WordPress URL in `demo/wordpress-config.js` as described in the repository README.
+2. Projects: search for Arduino or ESP32, try the filters, then open a project and request a quote.
+3. Shop: use the WooCommerce catalogue to add a product, review the cart and complete a staging order with a test payment method.
+4. Account: use a WordPress staging account to view orders and your own project requests.
+5. 3D Printing and Bulk Orders: open their WordPress forms and submit sample requirements. The printing estimate uses the weight entered in the frontend. The staging forms do not upload files.
+6. In WordPress admin, verify the enquiry, set its status and record a quote. In WooCommerce, verify the order and its line items.
 
 ## Install the WordPress foundation on staging
 
@@ -38,17 +28,17 @@ Prerequisites: a supported WordPress/WooCommerce installation, PHP 8.1+, MySQL/M
 3. Plugins → Add New → Upload Plugin → `classs-core.zip` → activate.
 4. Settings → CLASSS Setup → Import staging sample content.
 5. Settings → Permalinks → save. Confirm projects archive `/projects/` and individual `/project/.../` URLs.
-6. WooCommerce → Settings: set store country/currency, account pages, cart/checkout pages and sandbox payment rules. Sample INR prices are illustrative.
+6. WooCommerce → Settings: set store country/currency, account pages, cart/checkout pages, storefront visibility and sandbox payment rules. Sample INR prices are illustrative.
 7. Appearance → Customize → CLASSS homepage: edit headline, description and hero image.
 8. Projects: edit content, featured image or image URL, branch, technology, difficulty, indicative budget, explanation, applications, product IDs, video, public document URL and SEO metadata. Projects remain editable through WordPress; no code changes are needed for these fields.
 9. Products: use native WooCommerce to manage price, stock, SKU, categories, variations and product photographs. Replace remote illustrative images with approved owned Media Library assets.
 10. CLASSS Enquiries: review submissions, set status, record quotations and team notes. Logged-in customers can see their own submissions in My Account → Project requests.
-11. Create separate staging customer and staff accounts through WordPress with fresh passwords. Do not create an admin using the prototype credentials.
+11. Create separate staging customer and staff accounts through WordPress with fresh passwords. Use separate accounts for customer and admin verification.
 12. Configure the real WhatsApp number in Settings → CLASSS Setup only when ready. Clicking its enabled link opens WhatsApp; form submissions do not automatically send messages.
 
 ## What still requires production implementation
 
-- Deploy and test PHP theme/plugin on connected hosting. PHP and WordPress runtime validation were unavailable in the build workspace.
+- Deploy and test the theme and plugin on the target WordPress host.
 - Configure server-side authentication and appropriate staff roles; the foundation uses native WordPress/WooCommerce accounts, with enquiries restricted to administrators.
 - Configure and sandbox-test Razorpay or the selected payment gateway, shipping provider and WooCommerce tax/shipping settings.
 - Connect SMTP/transactional email and WhatsApp/SMS providers. The foundation records requests but does not automatically email quotations.
@@ -62,7 +52,7 @@ Prerequisites: a supported WordPress/WooCommerce installation, PHP 8.1+, MySQL/M
 
 ## Verification completed
 
-JavaScript syntax checks and state-based functional checks for prototype routes, catalogue filters, demo credentials, stock caps, failed/successful payment paths, order creation, enquiries, quotations, CMS changes and optional browser-agent tools. No supported visual browser QA or PHP/WordPress runtime was available; these must be completed on staging. Optional WebMCP actions were tested with a simulated registry, not a supported browser implementation.
+The connected storefront was exercised against a local WordPress and WooCommerce installation. A quote request was saved as a private enquiry, and a WooCommerce cart and staging order were verified in the database. Run the same checks on the deployed staging site with the intended storefront URL and payment settings.
 
 ## Images
 
