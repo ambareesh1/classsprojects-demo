@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CLASSS Core
  * Description: Project CMS, enquiry pipeline, WooCommerce customer requests and staged demo setup for CLASSS.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Projiverse
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -23,10 +23,17 @@ add_action('add_meta_boxes',function(){add_meta_box('classs-project-data','Proje
 function classs_project_fields($post){wp_nonce_field('classs_save_fields','classs_fields_nonce');foreach(['branch'=>'Branch','technology'=>'Technology','difficulty'=>'Difficulty','budget'=>'Indicative budget (₹)','image_url'=>'Illustrative image URL (prefer own media)','image_alt'=>'Image alt text','how'=>'How it works','applications'=>'Applications','components'=>'Related WooCommerce product IDs (comma separated)','video'=>'Video URL','document'=>'Approved public document URL','seo_title'=>'SEO title','seo_description'=>'SEO description','featured'=>'Featured on homepage (1 or 0)'] as $k=>$label){echo '<p><label><strong>'.esc_html($label).'</strong><br><input style="width:100%" name="classs_'.$k.'" value="'.esc_attr(get_post_meta($post->ID,'classs_'.$k,true)).'"></label></p>';}}
 function classs_enquiry_fields($post){wp_nonce_field('classs_save_fields','classs_fields_nonce');foreach(['kind','name','email','mobile','org','requirement','deadline','material','colour','quantity'] as $k)echo '<p><b>'.esc_html(ucfirst($k)).':</b> '.esc_html(get_post_meta($post->ID,'classs_'.$k,true)).'</p>'; $status=get_post_meta($post->ID,'classs_status',true);echo '<p><label>Status <select name="classs_status">';foreach(['New','Contacted','Quote sent','Confirmed','Completed'] as $s)echo '<option '.selected($status,$s,false).'>'.esc_html($s).'</option>';echo '</select></label></p><p><label>Quoted amount (₹)<br><input name="classs_quote" type="number" min="0" value="'.esc_attr(get_post_meta($post->ID,'classs_quote',true)).'"></label></p><p><label>Team notes<br><textarea name="classs_notes" style="width:100%">'.esc_textarea(get_post_meta($post->ID,'classs_notes',true)).'</textarea></label></p>';}
 add_action('save_post',function($id){if(defined('DOING_AUTOSAVE')&&DOING_AUTOSAVE)return;if(!isset($_POST['classs_fields_nonce'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['classs_fields_nonce'])),'classs_save_fields'))return;if(!current_user_can('edit_post',$id))return;$type=get_post_type($id);$keys=$type==='classs_project'?['branch','technology','difficulty','budget','image_url','image_alt','how','applications','components','video','document','seo_title','seo_description','featured']:($type==='classs_enquiry'?['status','quote','notes']:[]);foreach($keys as $k)if(isset($_POST['classs_'.$k]))update_post_meta($id,'classs_'.$k,in_array($k,['image_url','video','document'],true)?esc_url_raw(wp_unslash($_POST['classs_'.$k])):sanitize_textarea_field(wp_unslash($_POST['classs_'.$k])));});
-add_shortcode('classs_request_form',function($atts){$a=shortcode_atts(['kind'=>'Service'],$atts);$kind=in_array($a['kind'],['Project','Service','3D Printing','Bulk','Future Tech'],true)?$a['kind']:'Service';ob_start();if(isset($_GET['request_saved']))echo '<div class="notice">Your requirement has been recorded. Contact the team for follow-up.</div>'; ?>
-<form class="classs-form panel" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="classs_request"><input type="hidden" name="kind" value="<?php echo esc_attr($kind); ?>"><?php wp_nonce_field('classs_submit_request','classs_request_nonce'); ?><div class="honeypot" aria-hidden="true"><label>Leave this field blank<input name="website_url" tabindex="-1" autocomplete="off"></label></div><div class="form-grid"><label>Name<input name="name" required maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="180" value="<?php echo esc_attr(is_user_logged_in()?wp_get_current_user()->user_email:''); ?>"></label><label>Mobile<input name="mobile" required pattern="[0-9+ ()-]{8,20}" maxlength="20"></label><label>School / college / company<input name="org" maxlength="200"></label><label class="full">Requirement<textarea name="requirement" required maxlength="5000"><?php echo is_singular('classs_project')?esc_textarea(get_the_title()):''; ?></textarea></label><label>Deadline<input name="deadline" type="date"></label><?php if($kind==='3D Printing'): ?><label>Material<select name="material"><option>PLA</option><option>PETG</option><option>ABS</option><option>Resin</option></select></label><label>Colour<input name="colour" maxlength="50"></label><label>Quantity<input name="quantity" type="number" min="1" max="1000" value="1"></label><?php endif; ?></div><p class="notice">File upload is not enabled in this foundation. Private storage must be configured before collecting models or institutional documents.</p><label><input type="checkbox" name="consent" value="1" required> I agree to be contacted about this requirement.</label><button class="btn blue" type="submit">Request quotation</button></form>
-<?php return ob_get_clean();});
-function classs_submit_request(){if(!isset($_POST['classs_request_nonce'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['classs_request_nonce'])),'classs_submit_request'))wp_die('Please reload the form and try again.',403);if(!empty($_POST['website_url']))wp_die('Submission rejected.',400);$ip=isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'';$rate='classs_req_'.substr(hash_hmac('sha256',$ip,wp_salt()),0,28);$count=(int)get_transient($rate);if($count>=5)wp_die('Please wait before sending another request.',429);$email=isset($_POST['email'])?sanitize_email(wp_unslash($_POST['email'])):'';$name=isset($_POST['name'])?sanitize_text_field(wp_unslash($_POST['name'])):'';$req=isset($_POST['requirement'])?sanitize_textarea_field(wp_unslash($_POST['requirement'])):'';$mobile=isset($_POST['mobile'])?sanitize_text_field(wp_unslash($_POST['mobile'])):'';if(!$name||!is_email($email)||!$req||strlen($req)>5000||!preg_match('/^[0-9+ ()-]{8,20}$/',$mobile)||empty($_POST['consent']))wp_die('Check the required fields.',400);$kind=isset($_POST['kind'])?sanitize_text_field(wp_unslash($_POST['kind'])):'Service';if(!in_array($kind,['Project','Service','3D Printing','Bulk','Future Tech'],true))$kind='Service';$id=wp_insert_post(['post_type'=>'classs_enquiry','post_status'=>'private','post_author'=>get_current_user_id(),'post_title'=>$kind.' — '.$name],true);if(is_wp_error($id))wp_die('Could not save the request. Please try again.',500);foreach(['name','email','mobile','org','requirement','deadline','material','colour','quantity'] as $k)if(isset($_POST[$k]))update_post_meta($id,'classs_'.$k,$k==='email'?$email:sanitize_textarea_field(wp_unslash($_POST[$k])));update_post_meta($id,'classs_kind',$kind);update_post_meta($id,'classs_status','New');set_transient($rate,$count+1,HOUR_IN_SECONDS);$back=wp_get_referer();wp_safe_redirect(add_query_arg('request_saved','1',$back?:home_url('/')));exit;}
+function classs_request_kind($kind) {
+    return in_array($kind, ['Project', 'Product', 'Service', '3D Printing', 'Bulk', 'Future Tech'], true)
+        ? $kind
+        : 'Service';
+}
+function classs_request_form($atts) {$a=shortcode_atts(['kind'=>'Service', 'context'=>''],$atts);$kind=classs_request_kind($a['kind']);ob_start();if(isset($_GET['request_saved']))echo '<div class="notice">Your requirement has been recorded. Contact the team for follow-up.</div>'; ?>
+<form class="classs-form panel" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="classs_request"><input type="hidden" name="kind" value="<?php echo esc_attr($kind); ?>"><?php wp_nonce_field('classs_submit_request','classs_request_nonce'); ?><div class="honeypot" aria-hidden="true"><label>Leave this field blank<input name="website_url" tabindex="-1" autocomplete="off"></label></div><div class="form-grid"><label>Name<input name="name" required maxlength="120"></label><label>Email<input name="email" type="email" required maxlength="180" value="<?php echo esc_attr(is_user_logged_in()?wp_get_current_user()->user_email:''); ?>"></label><label>Mobile<input name="mobile" required pattern="[0-9+ ()-]{8,20}" maxlength="20"></label><label>School / college / company<input name="org" maxlength="200"></label><label class="full">Requirement<textarea name="requirement" required maxlength="5000"><?php echo esc_textarea($a['context'] ?: (is_singular('classs_project') ? get_the_title() : '')); ?></textarea></label><label>Deadline<input name="deadline" type="date"></label><?php if($kind==='3D Printing'): ?><label>Material<select name="material"><option>PLA</option><option>PETG</option><option>ABS</option><option>Resin</option></select></label><label>Colour<input name="colour" maxlength="50"></label><label>Quantity<input name="quantity" type="number" min="1" max="1000" value="1"></label><?php endif; ?></div><p class="notice">File upload is not enabled in this foundation. Private storage must be configured before collecting models or institutional documents.</p><label><input type="checkbox" name="consent" value="1" required> I agree to be contacted about this requirement.</label><button class="btn blue" type="submit">Request quotation</button></form>
+<?php return ob_get_clean();
+}
+add_shortcode('classs_request_form', 'classs_request_form');
+function classs_submit_request(){if(!isset($_POST['classs_request_nonce'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['classs_request_nonce'])),'classs_submit_request'))wp_die('Please reload the form and try again.',403);if(!empty($_POST['website_url']))wp_die('Submission rejected.',400);$ip=isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'';$rate='classs_req_'.substr(hash_hmac('sha256',$ip,wp_salt()),0,28);$count=(int)get_transient($rate);if($count>=5)wp_die('Please wait before sending another request.',429);$email=isset($_POST['email'])?sanitize_email(wp_unslash($_POST['email'])):'';$name=isset($_POST['name'])?sanitize_text_field(wp_unslash($_POST['name'])):'';$req=isset($_POST['requirement'])?sanitize_textarea_field(wp_unslash($_POST['requirement'])):'';$mobile=isset($_POST['mobile'])?sanitize_text_field(wp_unslash($_POST['mobile'])):'';if(!$name||!is_email($email)||!$req||strlen($req)>5000||!preg_match('/^[0-9+ ()-]{8,20}$/',$mobile)||empty($_POST['consent']))wp_die('Check the required fields.',400);$kind=isset($_POST['kind'])?sanitize_text_field(wp_unslash($_POST['kind'])):'Service';$kind=classs_request_kind($kind);$id=wp_insert_post(['post_type'=>'classs_enquiry','post_status'=>'private','post_author'=>get_current_user_id(),'post_title'=>$kind.' — '.$name],true);if(is_wp_error($id))wp_die('Could not save the request. Please try again.',500);foreach(['name','email','mobile','org','requirement','deadline','material','colour','quantity'] as $k)if(isset($_POST[$k]))update_post_meta($id,'classs_'.$k,$k==='email'?$email:sanitize_textarea_field(wp_unslash($_POST[$k])));update_post_meta($id,'classs_kind',$kind);update_post_meta($id,'classs_status','New');set_transient($rate,$count+1,HOUR_IN_SECONDS);$back=wp_get_referer();wp_safe_redirect(add_query_arg('request_saved','1',$back?:home_url('/')));exit;}
 add_action('admin_post_classs_request','classs_submit_request');add_action('admin_post_nopriv_classs_request','classs_submit_request');
 add_filter('woocommerce_account_menu_items',function($items){$items['classs-requests']='Project requests';return $items;});
 add_action('woocommerce_account_classs-requests_endpoint',function(){if(!is_user_logged_in())return;$q=new WP_Query(['post_type'=>'classs_enquiry','post_status'=>'private','author'=>get_current_user_id(),'posts_per_page'=>30]);echo '<h2>Your project requests</h2>';while($q->have_posts()){$q->the_post();$id=get_the_ID();echo '<div class="panel" style="margin:20px 0"><h3>'.esc_html(get_the_title()).'</h3><p>'.esc_html(get_post_meta($id,'classs_requirement',true)).'</p><p>Status: '.esc_html(get_post_meta($id,'classs_status',true)).'</p><p>Quote: ₹'.esc_html(get_post_meta($id,'classs_quote',true)).'</p></div>';}wp_reset_postdata();});
@@ -43,3 +50,54 @@ function classs_seed_data(){ $seed=json_decode(file_get_contents(__DIR__.'/sampl
 add_filter('woocommerce_product_get_image',function($html,$product){if($product->get_image_id())return $html;$url=get_post_meta($product->get_id(),'classs_image_url',true);return $url?'<img src="'.esc_url($url).'" alt="'.esc_attr($product->get_name()).'" loading="lazy">':$html;},10,2);
 add_filter('pre_get_document_title',function($title){if(is_singular('classs_project')){$custom=get_post_meta(get_queried_object_id(),'classs_seo_title',true);if($custom)return $custom.' | CLASSS Projects';}return $title;});
 add_action('wp_head',function(){if(!is_singular('classs_project'))return;$id=get_queried_object_id();$desc=get_post_meta($id,'classs_seo_description',true);if(!$desc)$desc=wp_trim_words(wp_strip_all_tags(get_post_field('post_content',$id)),30);echo '<meta name="description" content="'.esc_attr($desc).'">';echo '<script type="application/ld+json">'.wp_json_encode(['@context'=>'https://schema.org','@type'=>'CreativeWork','name'=>get_the_title($id),'description'=>$desc,'url'=>get_permalink($id)],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).'</script>';});
+
+/**
+ * Give a separately hosted CLASSS frontend the canonical WordPress destinations.
+ * This endpoint contains only public page URLs and never reads a customer session.
+ */
+add_action('rest_api_init', function () {
+    register_rest_route('classs/v1', '/storefront', [
+        'methods' => WP_REST_Server::READABLE,
+        'permission_callback' => '__return_true',
+        'callback' => function () {
+            $has_shop = function_exists('wc_get_page_permalink');
+            return rest_ensure_response([
+                'shop'     => $has_shop ? wc_get_page_permalink('shop') : null,
+                'cart'     => $has_shop ? wc_get_cart_url() : null,
+                'checkout' => $has_shop ? wc_get_checkout_url() : null,
+                'account'  => $has_shop ? wc_get_page_permalink('myaccount') : wp_login_url(),
+                'orders'   => $has_shop ? wc_get_account_endpoint_url('orders') : null,
+                'requests' => $has_shop ? wc_get_account_endpoint_url('classs-requests') : null,
+                'admin'    => admin_url('edit.php?post_type=classs_enquiry'),
+                'enquiry'  => admin_url('admin-post.php?action=classs_enquiry_form'),
+            ]);
+        },
+    ]);
+});
+
+/**
+ * Render a native WordPress enquiry form so submissions use the site's
+ * existing nonce, user identity and private enquiry storage.
+ */
+function classs_enquiry_form_page() {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        wp_die('Open the enquiry form with a GET request.', '', ['response' => 405]);
+    }
+    $kind = classs_request_kind(sanitize_text_field(wp_unslash($_GET['classs_kind'] ?? '')));
+    $context = sanitize_text_field(wp_unslash($_GET['classs_context'] ?? ''));
+    $context = wp_html_excerpt($context, 200);
+    nocache_headers();
+    header('X-Robots-Tag: noindex');
+    get_header();
+    echo '<main class="container" style="padding-top: 2rem; padding-bottom: 2rem"><h1>Request a quotation</h1>';
+    if (isset($_GET['request_saved'])) {
+        echo '<p role="status">Your requirement has been recorded. Contact the team for follow-up.</p>';
+    } else {
+        echo classs_request_form(['kind' => $kind, 'context' => $context]);
+    }
+    echo '</main>';
+    get_footer();
+    exit;
+}
+add_action('admin_post_classs_enquiry_form', 'classs_enquiry_form_page');
+add_action('admin_post_nopriv_classs_enquiry_form', 'classs_enquiry_form_page');
