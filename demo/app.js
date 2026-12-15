@@ -109,6 +109,45 @@ function bulk() {
 const services=[['project','Project development','Hardware, software and documentation around your academic or industrial requirement.',['School & final-year projects','Custom embedded systems','PCB design & prototyping']],['automate','Industrial & lab solutions','Engineering support for practical automation and learning environments.',['PLC & industrial automation','STEM / ATL lab setup','Prototyping & installation']],['code','Website development','Build a digital presence that supports your business.',['Company & service websites','Ecommerce & portfolios','SEO, maintenance & support']],['app','App development','Connected applications for customers, teams and smart devices.',['Android / iOS applications','Business & admin dashboards','APIs & cloud integrations']],['network','IoT solutions','Bring connected hardware, firmware and cloud software together.',['Sensor monitoring & control','Agriculture & industrial IoT','Custom devices & enclosures']],['print','Design & 3D printing','Move from concept to CAD, enclosure and physical prototype.',['Mechanical CAD & models','Functional printed parts','Materials & finishing']]];
 function servicesPage(){return `<div class="container">${pageHead('Services','Engineering, end to end.','One team for your idea, electronics, software, cloud dashboard and physical prototype.')}<div class="grid section">${services.map((s,i)=>`<article class="card service-card"><div class="service-icon">${icon(s[0])}</div><h3>${s[1]}</h3><p>${s[2]}</p><ul>${s[3].map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn small outline" onclick="openEnquiry('Service','${s[1]}')">Discuss your requirement</button></article>`).join('')}</div><div class="service-banner"><span class="eyebrow">Digital & IoT solutions</span><h2>Connect every part of your idea.</h2><div class="flow">${['Website / app','Electronics & firmware','Cloud & dashboard','3D-printed enclosure','Installation & support'].map(x=>`<span>${x}</span>`).join('')}</div></div></div>`}
 function future(){return `<div class="container">${pageHead('Future Tech','Explore what’s possible next.','Robotics, drones, edge AI and immersive technology. Start with a discussion about your application.')}<div class="grid section">${[['Robotics & AI hardware',IMG.robot,'Robotic arms, machine vision and intelligent prototypes.'],['Drones & smart devices',IMG.drone,'Aerial robotics, connected systems and sensing.'],['Edge AI & connected hardware',IMG.esp32,'Local processing, low-latency monitoring and sensor dashboards.']].map(x=>`<article class="card"><div class="card-media">${image(x[1],x[0])}</div><div class="card-body"><div class="meta">Application-led engineering</div><h3>${x[0]}</h3><p>${x[2]}</p><button class="btn small outline" onclick="openEnquiry('Future Tech','${x[0]}')">Explore a solution</button></div></article>`).join('')}</div><div class="service-banner"><h2>VR / AR-MR & wearables</h2><p>Discuss training experiences, interactive visualisation and wearable prototypes. These are enquiry-led services in the demo.</p><button class="btn blue" onclick="openEnquiry('Future Tech','VR / AR-MR & wearables')">Discuss an application</button></div><div class="panel" style="margin-bottom:50px"><span class="eyebrow">Project discovery preview</span><h2>Describe your idea.</h2><p>Try “ESP32” or “robotics”. This demo uses keyword matching; AI-assisted search is a future integration.</p><form class="toolbar" onsubmit="event.preventDefault();resetFilters();filter.q=this.idea.value;route='/projects';location.hash='/projects';render()"><input name="idea" aria-label="Describe your project idea" placeholder="I want to explore robotics"><button class="btn blue">Find projects</button></form></div></div>`}
+function registerPage() {
+    return `<div class="container">
+        ${pageHead('Register', 'Create a customer account',
+            'Sign up to view your orders and manage enquiries in My Account.')}
+        <section class="panel" style="max-width: 640px; margin-bottom: 48px">
+            <p>Complete registration on the CLASSS Projects account page.</p>
+            <p id="registration-status" class="notice" role="status">Checking registration availability…</p>
+            <div class="button-row">
+                <span id="registration-action"></span>
+                <a class="btn outline" href="#/login">Already have an account? Sign in</a>
+            </div>
+        </section>
+    </div>`;
+}
+
+async function loadRegistrationLink() {
+    const status = $('#registration-status');
+    const action = $('#registration-action');
+    if (!CLASSS_WORDPRESS_URL.trim()) {
+        status.textContent = 'Customer registration is unavailable until the WordPress site is connected.';
+        return;
+    }
+
+    try {
+        const { account } = await getWordPressLinks();
+        if (!account) throw new Error('WordPress account page is unavailable.');
+        const destination = new URL(account);
+        destination.hash = 'reg_email';
+        const link = document.createElement('a');
+        link.className = 'btn blue';
+        link.href = destination.href;
+        link.textContent = 'Continue to registration';
+        action.replaceWith(link);
+        status.remove();
+    } catch {
+        status.textContent = 'Customer registration is temporarily unavailable. Try again later.';
+    }
+}
+
 function policies() {
     return `<div class="container">${pageHead('Catalogue information','CLASSS Projects','Images, build specifications and project budgets are illustrative.')}
        <div class="panel"><h2>Image credits</h2><div id="credits-list"></div></div></div>`;
@@ -119,7 +158,7 @@ if (destination) {
     openBackend(destination);
     return;
 }
-let html;if(route==='/')html=home();else if(route==='/projects')html=catalogue();else if(route.startsWith('/project/'))html=detailPage(route.split('/')[2],false);else if(route.startsWith('/product/'))html=detailPage(route.split('/')[2],true);else if(route==='/printing')html=printing();else if(route==='/bulk')html=bulk();else if(route==='/services')html=servicesPage();else if(route==='/future')html=future();else if(route==='/policies')html=policies();else html=notFound();$('#app').innerHTML=html;$('#app').className=route==='/'?'homepage':'';if(route==='/projects')refreshResults();if(route==='/printing')printEstimate();if(route==='/policies')fetch('assets/image-credits.json').then(r=>r.json()).then(list=>{if($('#credits-list'))$('#credits-list').innerHTML=list.map(x=>`<p><a class="text-link" href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.name)}</a> — ${esc(x.credit)} · <a href="${esc(x.licenseUrl)}" target="_blank" rel="noopener">${esc(x.license)}</a></p>`).join('')}).catch(()=>{if($('#credits-list'))$('#credits-list').textContent='Image credits are included in the project files.'});document.title=(route==='/'?'CLASSS Projects | Build something that matters':route.split('/')[1].replace(/^./,c=>c.toUpperCase())+' | CLASSS Projects — Demo')}
+let html;if(route==='/')html=home();else if(route==='/projects')html=catalogue();else if(route.startsWith('/project/'))html=detailPage(route.split('/')[2],false);else if(route.startsWith('/product/'))html=detailPage(route.split('/')[2],true);else if(route==='/printing')html=printing();else if(route==='/bulk')html=bulk();else if(route==='/services')html=servicesPage();else if(route==='/future')html=future();else if(route==='/register')html=registerPage();else if(route==='/policies')html=policies();else html=notFound();$('#app').innerHTML=html;$('#app').className=route==='/'?'homepage':'';if(route==='/projects')refreshResults();if(route==='/printing')printEstimate();if(route==='/register')loadRegistrationLink();if(route==='/policies')fetch('assets/image-credits.json').then(r=>r.json()).then(list=>{if($('#credits-list'))$('#credits-list').innerHTML=list.map(x=>`<p><a class="text-link" href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.name)}</a> — ${esc(x.credit)} · <a href="${esc(x.licenseUrl)}" target="_blank" rel="noopener">${esc(x.license)}</a></p>`).join('')}).catch(()=>{if($('#credits-list'))$('#credits-list').textContent='Image credits are included in the project files.'});document.title=(route==='/'?'CLASSS Projects | Build something that matters':route.split('/')[1].replace(/^./,c=>c.toUpperCase())+' | CLASSS Projects — Demo')}
 window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0,behavior:'instant'})});render();
 let deferredInstall;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#install-button').hidden=false});$('#install-button').addEventListener('click',async()=>{if(deferredInstall){await deferredInstall.prompt();deferredInstall=null;$('#install-button').hidden=true}});if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if (document.modelContext?.registerTool) {

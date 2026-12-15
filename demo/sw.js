@@ -1,5 +1,5 @@
-const cacheName = 'classs-demo-shell-v4';
-const assets = ['./styles.css', './app.js?v=4', './wordpress.js?v=1', './assets/icon.svg', './assets/image-credits.json'];
+const cacheName = 'classs-demo-shell-v5';
+const assets = ['./styles.css', './app.js?v=5', './wordpress.js?v=1', './assets/icon.svg', './assets/image-credits.json'];
 const assetUrls = new Set(assets.map(asset => new URL(asset, self.registration.scope).href));
 
 self.addEventListener('install', event => {
@@ -7,7 +7,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-    event.waitUntil(caches.delete('classs-demo-shell-v3').then(() => self.clients.claim()));
+    event.waitUntil(Promise.all(['classs-demo-shell-v3', 'classs-demo-shell-v4'].map(name => caches.delete(name))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', event => {
